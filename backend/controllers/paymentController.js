@@ -2,6 +2,7 @@ const axios = require("axios");
 const Cart = require("../models/cartSchema");
 const Coupon = require("../models/couponSchema");
 const Order = require("../models/orderSchema");
+const Product = require("../models/productSchema");
 
 // Create payment
 const paymentController = async (req, res) => {
@@ -200,12 +201,39 @@ const paymentVerifyController = async (req, res) => {
 };
 
 const reOrderController = async (req, res) => {
-  const {orderId} = req.body
-  
-  const existingOrder = await Order.findOne({_id: orderId})
-  console.log(existingOrder);
-  
-}
+  const { orderId } = req.body;
+
+  const existingOrder = await Order.findOne({ _id: orderId });
+  existingOrder.products.map(async (item) => {
+    // console.log( "frist",item.productId._id);
+
+    const existingPro = await Product.findOne({ _id: item.productId });
+    console.log(existingPro.stock >= item.quantity);
+
+    if (existingPro.stock >= item.quantity) {
+      const existingCart = await Cart.findOne({
+        productId: item.productId,
+        ownerId: item.ownerId,
+      });
+      if (existingCart) {
+        existingCart.quantity = existingCart.quantity + item.quantity;
+        existingCart.save();
+      } else {
+        const reOrderSave = new Cart({
+          productId: item.productId,
+          quantity: item.quantity,
+          ownerId: item.ownerId,
+        });
+        await reOrderSave.save();
+      }
+    } else {
+      res.status(400).json({
+        success: false,
+        message: "Out of stock",
+      });
+    }
+  });
+};
 
 module.exports = {
   paymentController,
