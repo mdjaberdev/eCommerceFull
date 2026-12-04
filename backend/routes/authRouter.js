@@ -1,5 +1,5 @@
 const express = require("express");
-const { registrationController, verificationEmailController, loginController, forgotPasswordController, resetPasswordController } = require("../controllers/authControllers");
+const { registrationController, verificationEmailController, loginController, forgotPasswordController, resetPasswordController, resendVerifyEmailController } = require("../controllers/authControllers");
 
 const router = express.Router();
 /**
@@ -156,6 +156,7 @@ router.post("/forgotPassword", forgotPasswordController);
  *         description: Token mismatch or passwords do not match
  */
 router.post("/resetPassword/:token", resetPasswordController);
+router.post("/resendverifyemail/:email", resendVerifyEmailController);
 
 
 

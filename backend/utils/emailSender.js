@@ -51,10 +51,28 @@ const categoryDeleteEmail = async (adminEmail, categoryDeleteName) => {
   });
 };
 
+const resendVerificationEmail = async (email, verificationToken) => {
+  const info = await transporter.sendMail({
+    from: '"Example Team" <mdjaber.dev@gmail.com>',
+    to: email,
+    subject: "Resend Verification Email",
+    html: `
+      <p>Here is your new account verification link:</p>
+      <a href="http://localhost:5000/api/v1/auth/verify/${verificationToken}">
+        Click here to verify your account
+      </a>
+      <p>If you did not request this, please ignore this email.</p>
+    `,
+  });
+
+  return info;
+};
+
 module.exports = {
   verificationEmail,
   forgetPasswordEmail,
   categoryCreateEmail,
   categoryUpdateEmail,
   categoryDeleteEmail,
+  resendVerificationEmail,
 };

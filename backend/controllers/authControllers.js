@@ -7,6 +7,7 @@ const passwordRegex =
 const {
   verificationEmail,
   forgetPasswordEmail,
+  resendVerificationEmail,
 } = require("../utils/emailSender");
 
 // REGISTRATION
@@ -259,10 +260,47 @@ const resetPasswordController = async (req, res) => {
   }
 };
 
+const resendVerifyEmailController = async (req, res) => {
+  try {
+    const { email } = req.params;
+    const existingEmail = await User.findOne({ email: email });
+    if (!existingEmail) {
+      return res.status(400).json({
+        success: false,
+        message: "Email not found",
+      });
+    }
+
+    const verifyToken = jwt.sign(
+      {
+        _id: existingEmail._id,
+        email: existingEmail.email,
+        password: existingEmail.password,
+        role: existingEmail.role,
+      },
+      process.env.JWT_SECRET_ACCESS,
+      { expiresIn: "30d" },
+    );
+
+    resendVerificationEmail(existingEmail.email, verifyToken);
+  res.status(200).json({
+    success: true,
+    message: "Check your email"
+  })
+
+  } catch (error) {
+    return res.status(5000).json({
+      success: false,
+      message: `Internal server error : ${error.message}`,
+    });
+  }
+};
+
 module.exports = {
   registrationController,
   verificationEmailController,
   loginController,
   forgotPasswordController,
   resetPasswordController,
+  resendVerifyEmailController
 };
