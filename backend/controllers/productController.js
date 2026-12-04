@@ -412,7 +412,11 @@ const bulkProductUploadController = async (req, res) => {
   }
 };
 
-const exportProductsController = async (req, res) => {};
+// const exportProductsController = async (req, res) => {};
+
+const ratingController = async (req, res) => {
+  
+}
 
 module.exports = {
   createProductController,
@@ -423,6 +427,7 @@ module.exports = {
   updateProductController,
   deleteProductController,
   bulkProductUploadController,
-  exportProductsController,
+  // exportProductsController,
   singleProductController,
+  ratingController,
 };
