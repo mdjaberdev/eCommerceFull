@@ -200,6 +200,122 @@ const paymentVerifyController = async (req, res) => {
   }
 };
 
+
+// Repay
+const repayController = async (req, res) => {
+  try {
+    const {
+      orderId,
+      cus_name,
+      cus_email,
+      cus_add1,
+      cus_add2 = "",
+      cus_city,
+      cus_state,
+      cus_postcode,
+      cus_phone,
+      desc,
+    } = req.body;
+
+    if (
+      !orderId ||
+      !cus_name ||
+      !cus_email ||
+      !cus_add1 ||
+      !cus_city ||
+      !cus_state ||
+      !cus_postcode ||
+      !cus_phone
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please fill all the required fields",
+      });
+    }
+
+    const existingOrder = await Order.findById(orderId);
+    if (!existingOrder) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    if (existingOrder.status === "paid") {
+      return res.status(400).json({
+        success: false,
+        message: "This order is already paid",
+      });
+    }
+
+    
+    for (const item of existingOrder.products) {
+      const productId = item.productId?._id || item.productId;
+      const product = await Product.findById(productId);
+      if (!product || product.stock < item.quantity) {
+        return res.status(400).json({
+          success: false,
+          message: `${product?.name || "A product"} is out of stock for repayment`,
+        });
+      }
+    }
+
+    
+    const new_tran_id = `eco-repay-${Date.now()}`;
+    const amount = existingOrder.amount;
+
+    const paymentData = {
+      store_id: process.env.AMARPAY_STORE_ID,
+      tran_id: new_tran_id,
+      success_url: "http://www.merchantdomain.com/successpage.html",
+      fail_url: "http://www.merchantdomain.com/failedpage.html",
+      cancel_url: "http://www.merchantdomain.com/cancelpage.html",
+      amount: amount,
+      currency: "BDT",
+      signature_key: process.env.AMARPAY_SIGNAYURE_KEY,
+      desc: desc || existingOrder.desc || "Order Repayment",
+      cus_name,
+      cus_email,
+      cus_add1,
+      cus_add2,
+      cus_city,
+      cus_state,
+      cus_postcode,
+      cus_country: "Bangladesh",
+      cus_phone,
+      type: "json",
+    };
+
+    const response = await axios.post(
+      "https://sandbox.aamarpay.com/jsonpost.php",
+      paymentData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    
+    existingOrder.tran_id = new_tran_id;
+    existingOrder.status = "pending";
+    await existingOrder.save();
+
+    return res.status(200).json({
+      success: true,
+      tran_id: new_tran_id,
+      payment: response.data,
+    });
+  } catch (error) {
+    console.error("Repayment Error:", error.response?.data || error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Repayment initialization failed",
+      error: error.response?.data || error.message,
+    });
+  }
+};
+
 const reOrderController = async (req, res) => {
   const { orderId } = req.body;
 
@@ -238,5 +354,6 @@ const reOrderController = async (req, res) => {
 module.exports = {
   paymentController,
   paymentVerifyController,
+  repayController,
   reOrderController,
 };
